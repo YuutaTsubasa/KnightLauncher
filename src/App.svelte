@@ -197,19 +197,26 @@
 
     const offsets = Array.from(cards, (card) => ({ top: card.offsetTop, left: card.offsetLeft }));
 
-    const targetRowTop = direction === 'down'
-      ? offsets.map((offset) => offset.top).find((top) => top > currentTop)
-      : offsets
-          .map((offset) => offset.top)
-          .filter((top) => top < currentTop)
-          .reduce<number | null>((best, top) => (best === null || top > best ? top : best), null);
+    // Cards in the same visual row rarely share an exact offsetTop (2-line titles,
+    // badges, achievement bars all shift it), so cluster rows with a tolerance of
+    // half a card height instead of matching the pixel exactly.
+    const rowTolerance = (cards[index].offsetHeight || 1) * 0.5;
 
-    if (targetRowTop === undefined || targetRowTop === null) return null;
+    const candidateTops = offsets
+      .map((offset) => offset.top)
+      .filter((top) =>
+        direction === 'down' ? top > currentTop + rowTolerance : top < currentTop - rowTolerance
+      );
+
+    if (!candidateTops.length) return null;
+
+    const targetRowTop =
+      direction === 'down' ? Math.min(...candidateTops) : Math.max(...candidateTops);
 
     let bestIdx = -1;
     let bestDelta = Number.POSITIVE_INFINITY;
     offsets.forEach((offset, idx) => {
-      if (offset.top !== targetRowTop) return;
+      if (Math.abs(offset.top - targetRowTop) > rowTolerance) return;
       const delta = Math.abs(offset.left - currentLeft);
       if (delta < bestDelta) {
         bestDelta = delta;
@@ -252,24 +259,29 @@
   function scrollCardIntoView(card: HTMLElement) {
     const grid = card.closest('.game-grid') as HTMLElement | null;
     if (!grid) return;
-    const HALO_TOP = 18;
-    const HALO_BOTTOM = 48;
+    const HALO = 28;
+    // Keep the other axis where it is — the single-screen library is a
+    // horizontal strip, while the dual/grid layout scrolls vertically.
+    let top = grid.scrollTop;
+    let left = grid.scrollLeft;
+
     const cardTop = card.offsetTop;
     const cardBottom = cardTop + card.offsetHeight;
-    const viewTop = grid.scrollTop;
-    const viewBottom = viewTop + grid.clientHeight;
-
-    if (cardTop - HALO_TOP < viewTop) {
-      grid.scrollTo({
-        top: Math.max(0, cardTop - HALO_TOP),
-        behavior: 'smooth'
-      });
-    } else if (cardBottom + HALO_BOTTOM > viewBottom) {
-      grid.scrollTo({
-        top: cardBottom + HALO_BOTTOM - grid.clientHeight,
-        behavior: 'smooth'
-      });
+    if (cardTop - 18 < top) {
+      top = Math.max(0, cardTop - 18);
+    } else if (cardBottom + 48 > top + grid.clientHeight) {
+      top = cardBottom + 48 - grid.clientHeight;
     }
+
+    const cardLeft = card.offsetLeft;
+    const cardRight = cardLeft + card.offsetWidth;
+    if (cardLeft - HALO < left) {
+      left = Math.max(0, cardLeft - HALO);
+    } else if (cardRight + HALO > left + grid.clientWidth) {
+      left = cardRight + HALO - grid.clientWidth;
+    }
+
+    grid.scrollTo({ top, left, behavior: 'smooth' });
   }
 
   function handleArrowDirection(direction: ArrowDirection) {
@@ -416,7 +428,12 @@
       : Promise.resolve(() => {});
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (editingGame && (event.key === 'Escape' || event.key.toLowerCase() === 'b')) {
+      const inTextField =
+        event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+
+      // While typing in a field, only Escape closes the editor — letter shortcuts
+      // like `b` must reach the input instead of being swallowed as buttons.
+      if (editingGame && (event.key === 'Escape' || (!inTextField && event.key.toLowerCase() === 'b'))) {
         event.preventDefault();
         closeEditor();
         return;
@@ -1279,7 +1296,7 @@
   }
 </script>
 
-<main class:dual={$hasDualDisplay} class:detail-only={windowRole === 'detail'} class:library-only={windowRole === 'library'}>
+<main class:dual={$hasDualDisplay} class:single={windowRole === 'single'} class:detail-only={windowRole === 'detail'} class:library-only={windowRole === 'library'}>
   <section class="top-display" class:has-hero={!!$selectedGame?.heroImage}>
     {#if $selectedGame?.heroImage}
       {#key $selectedGame.id}

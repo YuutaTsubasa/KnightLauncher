@@ -74,6 +74,105 @@ main.detail-only .hero-logo {
   max-height: min(52vh, 520px);
 }
 
+/* ── Single-screen (handheld) layout ──────────────────────────────────────
+   Full-bleed hero with the library collapsed into a horizontal strip that
+   overlays the bottom of the hero, and the action toolbar tucked top-right.
+   The hero and the strip share one grid cell so they stack; both stay
+   position:static so the absolutely-placed toolbar anchors to `main.single`. */
+main.single {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+}
+
+main.single .top-display {
+  grid-area: 1 / 1;
+  min-height: 0;
+  padding: 18px 24px 210px;
+  border-bottom: 0;
+}
+
+main.single .bottom-display {
+  grid-area: 1 / 1;
+  align-self: end;
+  /* static so the absolute toolbar anchors to main.single, not to the strip;
+     grid items still honour z-index without being positioned. */
+  position: static;
+  z-index: 2;
+  display: block;
+  padding: 0;
+  background: linear-gradient(
+    0deg,
+    rgba(8, 20, 24, 0.9) 0%,
+    rgba(8, 20, 24, 0.86) 72%,
+    rgba(8, 20, 24, 0.4) 90%,
+    rgba(8, 20, 24, 0)
+  );
+}
+
+main.single .library-title h2,
+main.single .library-meta {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+main.single .library-panel {
+  gap: 6px;
+  padding: 22px 18px 14px;
+}
+
+main.single .library-header {
+  min-height: 0;
+}
+
+main.single .library-title h2 {
+  color: #f4f8f9;
+  font-size: 0.95rem;
+}
+
+main.single .library-meta,
+main.single .library-header p {
+  color: rgba(244, 248, 249, 0.85);
+}
+
+/* Toolbar floats to the top-right corner, just below the status pills.
+   Absolute against main.single since the strip ancestors stay static. */
+main.single .clean-actions {
+  position: absolute;
+  top: 64px;
+  right: 16px;
+  z-index: 6;
+  flex-wrap: nowrap;
+  padding: 5px 6px;
+  background: rgba(8, 20, 24, 0.42);
+  border-radius: 12px;
+}
+
+main.single .clean-actions button {
+  width: 32px;
+  height: 32px;
+  color: #eef5f6;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Library becomes a single horizontally-scrolling row of small covers */
+main.single .game-grid {
+  display: flex;
+  grid-template-columns: none;
+  gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 16px 18px 14px;
+}
+
+main.single .game-card {
+  flex: 0 0 auto;
+  width: 132px;
+}
+
 .top-display {
   position: relative;
   display: flex;
